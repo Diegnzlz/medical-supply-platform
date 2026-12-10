@@ -4,14 +4,37 @@ services:
     container_name: mediquote_pg
     restart: unless-stopped
     environment:
-      POSTGRES_USER: admin_med
-      POSTGRES_PASSWORD: dev_password_123
-      POSTGRES_DB: medical_supply_db
+      POSTGRES_USER: ${POSTGRES_USER:-admin_med}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_password_123}
+      POSTGRES_DB: ${POSTGRES_DB:-medical_supply_db}
     ports:
       - "5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
       - ./sql:/sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-admin_med} -d ${POSTGRES_DB:-medical_supply_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mediquote_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-admin_med}:${POSTGRES_PASSWORD:-dev_password_123}@postgres:5432/${POSTGRES_DB:-medical_supply_db}
+      APP_ENV: ${APP_ENV:-development}
+    volumes:
+      - ./src:/app/src
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
 
 volumes:
   pg_data:
