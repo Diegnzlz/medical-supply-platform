@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: public.ecr.aws/docker/library/postgres:16-alpine
+    container_name: mediquote_pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin_med
+      POSTGRES_PASSWORD: dev_password_123
+      POSTGRES_DB: medical_supply_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./sql:/sql
+
+volumes:
+  pg_data:
