@@ -1,0 +1,4 @@
+nombre,categoria,unidad_medida,precio_usd,motivo_rechazo,nombre_normalizado,precio_referencia_usd
+,UCI,unidad,15.00,Falta nombre del insumo; ,,15.0
+Sonda Foley Silicona 2 Vias 16Fr,UROLOGIA,unidad,-4.00,Precio inválido o <= 0; ,Sonda Foley Silicona 2 Vias 16Fr,-4.0
+Malla Quirurgica Polipropileno 15x15cm,CIRUGIA_GENERAL,unidad,32.00,Duplicado en lote (se conservó la actualización más reciente),Malla Quirurgica Polipropileno 15X15Cm,32.0
