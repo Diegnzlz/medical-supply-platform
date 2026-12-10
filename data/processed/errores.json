@@ -1,0 +1,18 @@
+[
+  {
+    "id": "5",
+    "nombre": "",
+    "categoria": "UCI",
+    "precio": "9.00",
+    "disponible": "true",
+    "motivo_error": "Campo obligatorio faltante: nombre"
+  },
+  {
+    "id": 6,
+    "nombre": "Guantes Esteriles",
+    "categoria": "UCI",
+    "precio": 12.5,
+    "disponible": true,
+    "motivo_error": "Registro duplicado por nombre y categoría"
+  }
+]

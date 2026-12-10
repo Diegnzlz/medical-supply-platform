@@ -1,0 +1,30 @@
+[
+  {
+    "id": 1,
+    "nombre": "Guantes Esteriles",
+    "categoria": "UCI",
+    "precio": 12.5,
+    "disponible": true
+  },
+  {
+    "id": 2,
+    "nombre": "Gasas",
+    "categoria": "CURACIONES",
+    "precio": 5.0,
+    "disponible": true
+  },
+  {
+    "id": 3,
+    "nombre": "Cateter",
+    "categoria": "UCI",
+    "precio": 18.75,
+    "disponible": true
+  },
+  {
+    "id": 4,
+    "nombre": "Jeringas",
+    "categoria": "GENERAL",
+    "precio": 3.5,
+    "disponible": false
+  }
+]

@@ -1,0 +1,7 @@
+id, nombre,categoria, precio, disponible
+1, Guantes esteriles, UCI, 12.50, true
+2, Gasas, Curaciones, 5.00, true
+3, Cateter, UCI, 18.75,true
+4, Jeringas, General, 3.50,false
+5,,UCI,9.00,true
+6, Guantes esteriles, UCI, 12.50,true
