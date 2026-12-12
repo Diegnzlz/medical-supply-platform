@@ -3,6 +3,11 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+import time
+from pathlib import Path
+from src.ml.extractor import analizar_orden_medica
+from src.ml.monitor import obtener_resumen_monitoreo, registrar_prediccion
+from src.api.schemas import OrdenAnalizarRequest, OrdenAnalizarResponse
 
 from src.api.database import get_db
 from src.api.schemas import (
@@ -12,6 +17,8 @@ from src.api.schemas import (
     SolicitudResponse,
 )
 
+MODEL_PATH = Path(__file__).resolve().parent.parent.parent / \
+    "models" / "rubro_classifier.joblib"
 app = FastAPI(
     title="Medical Supply Intelligence API",
     description="API REST para gestión de solicitudes hospitalarias y cotizaciones de insumos quirúrgicos.",
@@ -36,7 +43,8 @@ def listar_insumos(categoria: Optional[str] = None, db: Session = Depends(get_db
             WHERE activo = TRUE AND categoria = :categoria
             ORDER BY nombre_normalizado;
         """)
-        rows = db.execute(query, {"categoria": categoria.upper()}).mappings().all()
+        rows = db.execute(
+            query, {"categoria": categoria.upper()}).mappings().all()
     else:
         query = text("""
             SELECT id, nombre_normalizado, categoria, unidad_medida, precio_referencia_usd
@@ -62,7 +70,8 @@ def crear_solicitud(payload: SolicitudCreate, db: Session = Depends(get_db)):
         return dict(result)
     except IntegrityError as exc:
         db.rollback()
-        raise HTTPException(status_code=400, detail="El insumo_id indicado no existe en el catálogo.") from exc
+        raise HTTPException(
+            status_code=400, detail="El insumo_id indicado no existe en el catálogo.") from exc
 
 
 @app.get("/solicitudes", response_model=list[SolicitudResponse], tags=["Solicitudes"])
@@ -89,7 +98,8 @@ def crear_cotizacion(payload: CotizacionCreate, db: Session = Depends(get_db)):
     if not solicitud:
         raise HTTPException(status_code=404, detail="Solicitud no encontrada.")
     if solicitud["estado"] != "abierta":
-        raise HTTPException(status_code=400, detail="La solicitud ya no está abierta para cotizaciones.")
+        raise HTTPException(
+            status_code=400, detail="La solicitud ya no está abierta para cotizaciones.")
 
     query = text("""
         INSERT INTO cotizaciones (solicitud_id, proveedor_id, precio_unitario_usd, disponibilidad, marca_ofertada)
@@ -156,7 +166,8 @@ def aceptar_cotizacion(cotizacion_id: int, db: Session = Depends(get_db)):
     ).mappings().first()
 
     if not cotizacion:
-        raise HTTPException(status_code=404, detail="Cotización no encontrada.")
+        raise HTTPException(
+            status_code=404, detail="Cotización no encontrada.")
 
     db.execute(
         text("UPDATE cotizaciones SET aceptada = TRUE WHERE id = :id"),
@@ -172,3 +183,27 @@ def aceptar_cotizacion(cotizacion_id: int, db: Session = Depends(get_db)):
         "cotizacion_id": cotizacion_id,
         "solicitud_id": cotizacion["solicitud_id"],
     }
+
+
+@app.post("/solicitudes/analizar-orden", response_model=OrdenAnalizarResponse, tags=["Machine Learning"])
+def analizar_orden(payload: OrdenAnalizarRequest):
+    """Clasifica el rubro quirúrgico, extrae calibres/cantidad y registra latencia."""
+    if not MODEL_PATH.exists():
+        raise HTTPException(
+            status_code=503,
+            detail="Modelo no entrenado. Ejecuta 'python src/ml/train_classifier.py' primero.",
+        )
+
+    inicio = time.perf_counter()
+    resultado = analizar_orden_medica(payload.texto_orden, MODEL_PATH)
+    latencia_ms = round((time.perf_counter() - inicio) * 1000, 2)
+
+    resultado["latencia_ms"] = latencia_ms
+    registrar_prediccion(resultado)
+    return resultado
+
+
+@app.get("/ml/metricas", tags=["Machine Learning"])
+def metricas_modelo():
+    """Devuelve estadísticas en vivo de latencia, confianza promedio y tasa de revisión humana."""
+    return obtener_resumen_monitoreo()
