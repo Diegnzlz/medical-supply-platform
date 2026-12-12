@@ -1,20 +1,22 @@
 # Medical Supply Intelligence Platform
 
-Plataforma de ingeniería de datos y MLOps para estandarizar catálogos de insumos médico-quirúrgicos y gestionar cotizaciones hospitalarias.
+Plataforma *end-to-end* de **Data Engineering, Backend y MLOps** diseñada para estandarizar catálogos médico-quirúrgicos, gestionar cotizaciones hospitalarias y clasificar órdenes médicas con validación humana (*Human-in-the-Loop*).
 
-## Fase 1: Medical Catalog Processor
-Módulo de ingesta y calidad de datos que transforma catálogos crudos en CSV hacia estructuras JSON validadas, aplicando el patrón *dead-letter* para aislar registros defectuosos o duplicados sin pérdida de trazabilidad.
+---
 
-### Estructura del proyecto
-- `data/raw/`: Catálogos sintéticos de entrada.
-- `data/processed/`: Salidas generadas (`catalogo_limpio.json` y `errores.json`).
-- `src/catalog_processor.py`: Lógica modular de lectura, validación, normalización y deduplicación.
-- `tests/test_catalog_processor.py`: Suite de pruebas unitarias e integración con `pytest`.
+## Arquitectura del Sistema
 
-### Ejecución rápida
-```bash
-# Ejecutar pipeline de catálogo
-python src/catalog_processor.py
+```mermaid
+flowchart LR
+    CSV[Catálogos Crudos CSV] --> ETL[ETL Pipeline<br/>Python + Pandas]
+    ETL -->|Válidos UPSERT| PG[(PostgreSQL 16)]
+    ETL -->|Rechazados| DLQ[Dead-Letter CSV<br/>+ Métricas JSON]
 
-# Correr pruebas automatizadas
-python -m pytest -v
+    API[FastAPI REST Service] <--> PG
+    API --> ML[Clasificador NLP + Extractor<br/>Scikit-Learn + Regex]
+    ML -->|Baja confianza / Sin calibre| HITL[Revisión Humana<br/>Obligatoria]
+    ML --> MON[Telemetría JSONL<br/>Detección de Drift]
+
+    TRAIN[Entrenamiento & Evaluación] --> MLF[(MLflow Tracking<br/>SQLite + Artefactos)]
+    TRAIN --> ART[rubro_classifier.joblib]
+    ART --> ML
